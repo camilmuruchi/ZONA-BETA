@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel de Administración de Productos</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #f4f4f9; color: #333; max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
+        .container { display: flex; gap: 2rem; align-items: flex-start; }
+        .form-container { flex: 1; background: #fff; padding: 2rem; border-radius: 8px; box-shadow: 0 0 20px rgba(0,0,0,0.05); }
+        .list-container { flex: 1.2; }
+        h1, h2 { color: #2c3e50; text-align: center; }
+        .form-group { margin-bottom: 1rem; }
+        label { display: block; font-weight: bold; margin-bottom: 0.5rem; }
+        input, select, textarea { width: 100%; padding: 0.7rem; border: 1px solid #ccc; border-radius: 4px; font-size: 1rem; box-sizing: border-box; }
+        textarea { min-height: 100px; resize: vertical; }
+        button { display: inline-block; width: auto; padding: 0.8rem 1.5rem; color: white; border: none; border-radius: 4px; font-size: 1rem; cursor: pointer; transition: background-color 0.3s; margin-right: 0.5rem; }
+        .btn-save { background-color: #3498db; } .btn-save:hover { background-color: #2980b9; }
+        .btn-new { background-color: #2ecc71; } .btn-new:hover { background-color: #27ae60; }
+        .product-list { list-style: none; padding: 0; }
+        .product-item { background: #fff; padding: 1rem; border-radius: 5px; margin-bottom: 0.5rem; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .btn-edit, .btn-delete { font-size: 0.9rem; padding: 0.3rem 0.7rem; }
+        .btn-edit { background-color: #f39c12; } .btn-edit:hover { background-color: #e67e22; }
+        .btn-delete { background-color: #e74c3c; } .btn-delete:hover { background-color: #c0392b; }
+        .export-container { margin-top: 2rem; background: #fff; padding: 2rem; border-radius: 8px; }
+        .export-container h2 { margin-top: 0; }
+        .export-container code { background-color: #2c3e50; color: #ecf0f1; padding: 1rem; border-radius: 4px; white-space: pre-wrap; word-wrap: break-word; display: block; max-height: 300px; overflow-y: auto; position: relative; }
+        #copy-btn { position: absolute; top: 10px; right: 10px; background: #3498db; color: white; border: none; padding: 5px 10px; border-radius: 3px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+    <h1>🚀 Panel de Administración</h1>
+
+    <div class="container">
+        <div class="form-container">
+            <h2 id="form-title">Agregar Nuevo Producto</h2>
+            <form id="product-form">
+                <input type="hidden" id="product-id">
+                <div class="form-group"><label for="seccion">Sección</label><select id="seccion" required><option value="proy-pr">Impresoras/Proyectores</option><option value="monitor">Monitores</option><option value="pcs">PCs/All in One</option><option value="celeron">Celeron/Pentium</option><option value="i3-r3">Core i3/Ryzen 3</option><option value="i5-r5">Core i5/Ryzen 5</option><option value="i7-r7">Core i7/Ryzen 7</option><option value="i9-r9">Core i9/Ryzen 9</option><option value="gamer">Gamer</option><option value="liquidacion">Liquidación</option></select></div>
+                <div class="form-group"><label for="nombre">Nombre del Producto</label><input type="text" id="nombre" placeholder="Ej: ASUS VivoBook E150GA" required></div>
+                <div class="form-group"><label for="marca">Marca</label><input type="text" id="marca" placeholder="Ej: asus (en minúsculas)" required></div>
+                <div class="form-group"><label for="precio">Precio</label><input type="text" id="precio" placeholder="Ej: Bs 5.973" required></div>
+                <div class="form-group"><label for="subtitulo">Subtítulo</label><input type="text" id="subtitulo" value="Precio con factura"></div>
+                <div class="form-group"><label for="imagenes">Imágenes (una ruta por línea)</label><textarea id="imagenes" placeholder="img/carpeta/imagen-1.jpg..."></textarea></div>
+                <div class="form-group"><label for="caracteristicas">Características (una por línea)</label><textarea id="caracteristicas" placeholder="Procesador Intel Core i3..."></textarea></div>
+                <button type="submit" class="btn-save">Guardar Producto</button>
+                <button type="button" id="btn-new-form" class="btn-new">Nuevo Producto</button>
+            </form>
+        </div>
+        <div class="list-container">
+            <h2>📦 Productos Actuales</h2>
+            <ul id="product-list" class="product-list"></ul>
+        </div>
+    </div>
+
+    <div class="export-container">
+        <h2>🌍 Publicar Cambios</h2>
+        <p>Para que tus clientes vean los cambios, haz clic en el botón de abajo, copia TODO el código generado y reemplaza el contenido de tu archivo <strong>productos.js</strong>.</p>
+        <button id="export-btn" class="btn-save">1. Generar Código para Publicar</button>
+        <div id="code-output" style="display:none;">
+            <p><strong>2. Copia este código y pégalo en <code>productos.js</code>:</strong></p>
+            <code><button id="copy-btn">Copiar</button><pre id="export-code"></pre></code>
+        </div>
+    </div>
+    
+    <script src="productos.js"></script>
+    <script>
+        const form = document.getElementById('product-form');
+        const productListEl = document.getElementById('product-list');
+        const formTitle = document.getElementById('form-title');
+        let productos = [];
+
+        function guardarEnLocalStorage() {
+            localStorage.setItem('BD_PRODUCTOS', JSON.stringify(productos));
+        }
+
+        function cargarDesdeLocalStorage() {
+            const data = localStorage.getItem('BD_PRODUCTOS');
+            if (data) {
+                productos = JSON.parse(data);
+            } else {
+                productos = [...BD_PRODUCTOS]; // Carga inicial desde el archivo
+                guardarEnLocalStorage();
+            }
+        }
+
+        function renderizarLista() {
+            productListEl.innerHTML = '';
+            productos.forEach((p, index) => {
+                const li = document.createElement('li');
+                li.className = 'product-item';
+                li.innerHTML = `
+                    <span>${p.nombre}</span>
+                    <div>
+                        <button class="btn-edit" onclick="editarProducto(${index})">Editar</button>
+                        <button class="btn-delete" onclick="eliminarProducto(${index})">Eliminar</button>
+                    </div>
+                `;
+                productListEl.appendChild(li);
+            });
+        }
+
+        function limpiarFormulario() {
+            form.reset();
+            document.getElementById('product-id').value = '';
+            formTitle.textContent = 'Agregar Nuevo Producto';
+        }
+
+        function editarProducto(index) {
+            const p = productos[index];
+            formTitle.textContent = `Editando: ${p.nombre}`;
+            document.getElementById('product-id').value = index;
+            document.getElementById('seccion').value = p.seccion;
+            document.getElementById('nombre').value = p.nombre;
+            document.getElementById('marca').value = p.marca;
+            document.getElementById('precio').value = p.precio;
+            document.getElementById('subtitulo').value = p.subtitulo;
+            document.getElementById('imagenes').value = p.imagenes.join('\n');
+            document.getElementById('caracteristicas').value = p.caracteristicas.join('\n');
+        }
+
+        function eliminarProducto(index) {
+            if (confirm(`¿Seguro que quieres eliminar "${productos[index].nombre}"?`)) {
+                productos.splice(index, 1);
+                guardarEnLocalStorage();
+                renderizarLista();
+                limpiarFormulario();
+            }
+        }
+
+        form.addEventListener('submit', function(e) {
+            e.preventDefault();
+            const id = document.getElementById('product-id').value;
+            const producto = {
+                id: document.getElementById('nombre').value.toLowerCase().replace(/\s+/g, '-').replace(/[^\w-]/g, ''),
+                seccion: document.getElementById('seccion').value,
+                marca: document.getElementById('marca').value.toLowerCase(),
+                nombre: document.getElementById('nombre').value.trim(),
+                precio: document.getElementById('precio').value.trim(),
+                subtitulo: document.getElementById('subtitulo').value.trim(),
+                imagenes: document.getElementById('imagenes').value.split('\n').map(s => s.trim()).filter(Boolean),
+                caracteristicas: document.getElementById('caracteristicas').value.split('\n').map(s => s.trim()).filter(Boolean)
+            };
+
+            if (id) { // Editando
+                productos[id] = producto;
+            } else { // Agregando
+                productos.push(producto);
+            }
+            guardarEnLocalStorage();
+            renderizarLista();
+            limpiarFormulario();
+        });
+
+        document.getElementById('btn-new-form').addEventListener('click', limpiarFormulario);
+        
+        document.getElementById('export-btn').addEventListener('click', () => {
+            const code = `const BD_PRODUCTOS = ${JSON.stringify(productos, null, 2)};`;
+            document.getElementById('export-code').textContent = code;
+            document.getElementById('code-output').style.display = 'block';
+        });
+
+        document.getElementById('copy-btn').addEventListener('click', () => {
+            navigator.clipboard.writeText(document.getElementById('export-code').textContent).then(() => {
+                const btn = document.getElementById('copy-btn');
+                btn.textContent = '¡Copiado!';
+                setTimeout(() => { btn.textContent = 'Copiar'; }, 2000);
+            });
+        });
+
+        // Inicialización
+        cargarDesdeLocalStorage();
+        renderizarLista();
+    </script>
+</body>
+</html>
